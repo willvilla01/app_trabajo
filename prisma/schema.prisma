@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Model (para Trabajadores y Empleadores)
+model User {
+  id              String     @id @default(uuid())
+  name            String
+  email           String     @unique
+  password        String     // Hasheada en un proyecto real
+  role            Role       @default(EMPLEADOR)
+  createdAt       DateTime   @default(now())
+  
+  // Relaciones
+  trabajosPublicados Job[]      @relation("EmpleadorTrabajos")
+  propuestasEnviadas Proposal[] @relation("TrabajadorPropuestas")
+}
+
+enum Role {
+  EMPLEADOR
+  TRABAJADOR
+}
+
+// Job Model (Requerimientos de servicio)
+model Job {
+  id          String     @id @default(uuid())
+  title       String
+  description String
+  category    String
+  budget      Float?
+  status      JobStatus  @default(OPEN)
+  createdAt   DateTime   @default(now())
+  
+  empleadorId String
+  empleador   User       @relation("EmpleadorTrabajos", fields: [empleadorId], references: [id])
+  
+  propuestas  Proposal[]
+}
+
+enum JobStatus {
+  OPEN
+  ASSIGNED
+  COMPLETED
+}
+
+// Proposal Model (Ofertas enviadas por trabajadores)
+model Proposal {
+  id           String         @id @default(uuid())
+  message      String
+  proposedPrice Float
+  status       ProposalStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  
+  jobId        String
+  job          Job            @relation(fields: [jobId], references: [id])
+  
+  trabajadorId String
+  trabajador   User           @relation("TrabajadorPropuestas", fields: [trabajadorId], references: [id])
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
